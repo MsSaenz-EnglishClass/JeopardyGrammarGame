@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentence Lab — Team Challenge</title>
+<style>
+  :root{
+    --field:#0E1628;
+    --panel:#18233F;
+    --panel-2:#22304F;
+    --slide:#F4F7FD;
+    --paper:#E9EEF9;
+    --muted:#93A0C0;
+    --teal:#2DB3C6;
+    --coral:#FF6F62;
+    --gold:#F5B740;
+    --mint:#4FD18B;
+    --rose:#FF5F6D;
+    --line:rgba(255,255,255,.10);
+    --ui:"Segoe UI",Roboto,-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;
+    --spec:Georgia,"Times New Roman",serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{background:var(--field);color:var(--paper);font-family:var(--ui);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1240px;margin:0 auto;padding:16px 20px 40px}
+  button{font:inherit}
+
+  .board-top{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin-bottom:16px}
+  .team{flex:1 1 150px;background:var(--panel);border:1px solid var(--line);
+    border-radius:13px;padding:11px 13px;position:relative;min-width:130px}
+  .team.up{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,183,64,.3)}
+  .team-name{font-size:12.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+    display:flex;align-items:center;gap:7px;margin-bottom:5px}
+  .pip{width:11px;height:11px;border-radius:3px;flex:0 0 auto}
+  .team-score{font-family:var(--spec);font-size:32px;line-height:1;color:#fff}
+  .team-adj{position:absolute;top:9px;right:9px;display:flex;gap:3px;opacity:.5}
+  .team:hover .team-adj{opacity:1}
+  .team-adj button{background:rgba(255,255,255,.08);border:0;color:var(--paper);width:22px;height:22px;
+    border-radius:6px;cursor:pointer;line-height:1;font-size:13px}
+  .team-adj button:hover{background:rgba(255,255,255,.2)}
+  .turn-tag{position:absolute;bottom:9px;right:11px;font-size:10px;font-weight:800;
+    letter-spacing:.1em;color:var(--gold)}
+
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+  .cat{background:var(--panel-2);border-radius:11px;padding:13px 9px;text-align:center;
+    font-size:12.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+    color:#fff;line-height:1.3;display:flex;align-items:center;justify-content:center;min-height:60px}
+  .cell{background:var(--panel);border:1px solid var(--line);border-radius:11px;
+    padding:20px 8px;color:var(--teal);font-family:var(--spec);font-size:27px;
+    cursor:pointer;transition:transform .12s ease,background .12s ease}
+  .cell:hover:not(:disabled){transform:translateY(-3px);background:var(--panel-2)}
+  .cell:disabled{opacity:.2;cursor:default;color:var(--muted)}
+  .cell:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+
+  .barrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 4px}
+  .hint{color:var(--muted);font-size:13px}
+
+  .qhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .qcat{font-size:12.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+  .qval{font-family:var(--spec);font-size:26px;color:var(--gold)}
+  .qturn{margin-left:auto;font-size:13px;font-weight:700;color:var(--paper);
+    background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 14px;
+    display:flex;align-items:center;gap:8px}
+  .timer{height:6px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;margin-bottom:16px}
+  .timer-fill{height:100%;background:var(--gold);width:100%;border-radius:99px}
+  .timer-fill.low{background:var(--rose)}
+
+  .specimen{background:var(--slide);color:#131C33;border-radius:18px;
+    padding:38px 32px;box-shadow:0 18px 44px rgba(0,0,0,.36)}
+  .ask{font-size:13px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;
+    color:#5A6480;margin-bottom:16px}
+  .sentence{font-family:var(--spec);font-size:clamp(22px,3.6vw,40px);line-height:1.6}
+  .tok{padding:1px 4px;border-radius:6px}
+  .tok.hit{background:var(--mint);color:#0B2A1B;font-weight:700}
+  .gap{display:inline-block;min-width:1.1em;border-bottom:4px solid var(--coral);
+    color:var(--coral);font-weight:700}
+  .answer{margin-top:26px;padding-top:22px;border-top:2px solid rgba(19,28,51,.12)}
+  .answer-label{font-size:12.5px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;
+    color:#1D7A55;margin-bottom:8px}
+  .answer-text{font-size:clamp(19px,2.6vw,27px);font-weight:700;color:#131C33;line-height:1.4}
+  .answer-why{margin-top:12px;font-size:16.5px;line-height:1.55;color:#3B455F}
+  .answer-why b{color:#131C33}
+
+  .award{margin-top:20px}
+  .award-lead{font-size:13px;color:var(--muted);margin-bottom:10px;display:flex;
+    align-items:center;gap:14px;flex-wrap:wrap}
+  .chiprow{display:flex;gap:9px;flex-wrap:wrap}
+  .chip{border:0;border-radius:11px;padding:13px 18px;font-size:15px;font-weight:800;
+    color:#0E1628;cursor:pointer}
+  .chip:hover{filter:brightness(1.1)}
+  .chip:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  .chip.none{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
+  .toggle{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;color:var(--paper)}
+  .toggle input{width:17px;height:17px;accent-color:var(--gold)}
+
+  .btn{background:var(--teal);color:#04202A;border:0;border-radius:11px;
+    padding:13px 24px;font-size:15.5px;font-weight:800;cursor:pointer}
+  .btn:hover{filter:brightness(1.08)}
+  .btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  .btn.ghost{background:none;border:1px solid var(--line);color:var(--paper)}
+  .btn.gold{background:var(--gold);color:#3B2A05}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+
+  .hero h1{font-family:var(--spec);font-size:clamp(32px,6vw,48px);margin:8px 0 8px;
+    font-weight:400;color:#fff}
+  .hero h1 em{font-style:italic;color:var(--teal)}
+  .hero p{color:var(--muted);font-size:16px;line-height:1.55;max-width:60ch;margin:0 0 24px}
+  .setup-card{background:var(--panel);border:1px solid var(--line);border-radius:15px;
+    padding:20px;margin-bottom:14px}
+  .setup-card h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin:0 0 14px}
+  .teamedit{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .teamedit input{flex:1;background:var(--field);border:1px solid var(--line);border-radius:9px;
+    padding:11px 13px;color:#fff;font-size:15px}
+  .teamedit input:focus{outline:2px solid var(--teal);outline-offset:0}
+  .kill{background:none;border:0;color:var(--muted);cursor:pointer;font-size:19px;padding:4px 8px;border-radius:7px}
+  .kill:hover{color:var(--rose);background:rgba(255,95,109,.12)}
+  .seg{display:flex;gap:7px;flex-wrap:wrap}
+  .seg button{background:var(--field);border:1px solid var(--line);color:var(--paper);
+    border-radius:9px;padding:9px 15px;font-size:14px;cursor:pointer}
+  .seg button.on{background:var(--teal);color:#04202A;border-color:var(--teal);font-weight:800}
+  .rules{color:var(--muted);font-size:14px;line-height:1.7}
+  .rules b{color:var(--paper)}
+
+  .wagerrow{display:flex;align-items:center;gap:11px;margin-bottom:10px;flex-wrap:wrap}
+  .wagerrow input{width:130px;background:var(--field);border:1px solid var(--line);border-radius:9px;
+    padding:10px 12px;color:#fff;font-size:16px}
+  .wagername{font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px;min-width:150px}
+  .verdict{display:flex;gap:6px}
+  .verdict button{border:1px solid var(--line);background:var(--panel);color:var(--paper);
+    border-radius:8px;padding:8px 13px;cursor:pointer;font-size:13.5px;font-weight:700}
+  .verdict button.yes.on{background:var(--mint);color:#0B2A1B;border-color:var(--mint)}
+  .verdict button.no.on{background:var(--rose);color:#fff;border-color:var(--rose)}
+
+  .podium{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:24px 0}
+  .place{background:var(--panel);border:1px solid var(--line);border-radius:15px;
+    padding:20px 26px;text-align:center;min-width:170px}
+  .place.first{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,183,64,.28)}
+  .place-rank{font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:800}
+  .place-name{font-size:17px;font-weight:800;margin:7px 0 5px;color:#fff}
+  .place-score{font-family:var(--spec);font-size:34px;color:var(--gold)}
+
+  @media (prefers-reduced-motion: reduce){*{transition-duration:.001ms !important}}
+  @media (max-width:820px){
+    .grid{gap:5px}
+    .cell{padding:13px 3px;font-size:18px}
+    .cat{font-size:9.5px;padding:9px 4px;min-height:48px}
+    .specimen{padding:24px 18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div id="view"></div></div>
+
+<script>
+/* Storage shim: survives an accidental refresh mid-game. */
+const mem = {};
+const Store = {
+  async get(k){
+    try{ if(window.storage){ const r = await window.storage.get(k); return r ? r.value : null; } }catch(e){}
+    try{ const v = localStorage.getItem(k); if(v !== null) return v; }catch(e){}
+    return mem[k] ?? null;
+  },
+  async set(k,v){
+    mem[k] = v;
+    try{ if(window.storage){ await window.storage.set(k,v); return; } }catch(e){}
+    try{ localStorage.setItem(k,v); }catch(e){}
+  }
+};
+const KEY = "sentence-lab-teams-v1";
+
+/* ============================================================
+   Board content. [brackets] highlight when you reveal.
+   ============================================================ */
+const CATS = [
+  {name:"Spot the List", qs:[
+    {v:100, text:"Mom bought [milk], [eggs], and [bread].",
+     ask:"What are the items in the list, and what part of speech are they?",
+     answer:"milk, eggs, bread \u2014 all nouns",
+     why:"Find the word <b>and</b>, then back up. Everything the <b>and</b> is holding together is the list. Three nouns, so the sentence is parallel."},
+    {v:200, text:"The movie was long, [boring], and confusing.",
+     ask:"What kind of words are being listed?",
+     answer:"Adjectives",
+     why:"All three describe the noun <b>movie</b>. When every item is the same part of speech, the list is <b>parallel</b>."},
+    {v:300, text:"Every morning I wake up, [eat] breakfast, and catch the bus.",
+     ask:"What are the three items in the list?",
+     answer:"wake up \u00B7 eat breakfast \u00B7 catch the bus",
+     why:"All three start with an action verb, so they match. Items in a list do not have to be single words \u2014 they just have to be built the same way."},
+    {v:400, text:"On Saturday I clean my room, wash the dishes, and [I walk] the dog.",
+     ask:"Which item breaks the pattern, and how do you fix it?",
+     answer:"\u201CI walk the dog\u201D \u2014 delete the extra \u201CI\u201D",
+     why:"The first two items start with a verb: <b>clean</b>, <b>wash</b>. The third one sneaks in a new subject. Fix: <b>\u2026 clean my room, wash the dishes, and walk the dog.</b>"},
+    {v:500, text:"During the storm [the power went out], [the roads flooded], and [school was cancelled].",
+     ask:"Is this list parallel? How do you know?",
+     answer:"Yes \u2014 all three items are complete clauses",
+     why:"Each item has its own subject and verb, built the same way: <b>power went out</b>, <b>roads flooded</b>, <b>school was cancelled</b>. Long items can still be parallel."}
+  ]},
+  {name:"\u201CAnd\u201D Lists", qs:[
+    {v:100, text:"For the trip we need a tent, a lantern, and [a map].",
+     ask:"Parallel or not parallel?",
+     answer:"Parallel",
+     why:"Three noun phrases, each starting with <b>a</b>. Nothing to fix."},
+    {v:200, text:"I spent the weekend reading, sleeping, and [to watch] movies.",
+     ask:"Fix the list.",
+     answer:"\u2026 reading, sleeping, and watching movies",
+     why:"The first two items end in <b>\u2013ing</b>, so the third one has to as well. Change the odd item, not the two that already match."},
+    {v:300, text:"My dog is friendly, loyal, and [he barks a lot].",
+     ask:"Fix the list.",
+     answer:"My dog is friendly, loyal, and loud",
+     why:"<b>friendly</b> and <b>loyal</b> are adjectives, so item three has to be an adjective too \u2014 <b>loud</b>, <b>noisy</b>, anything that describes the dog in one word."},
+    {v:400, text:"Ms. Carter told us to study the notes, review the quiz, and [that we should get some sleep].",
+     ask:"Fix the list.",
+     answer:"\u2026 study the notes, review the quiz, and get some sleep",
+     why:"Items one and two are plain verbs after <b>to</b>. Item three turned into a whole clause. Strip it back down to a verb: <b>get some sleep</b>."},
+    {v:500, text:"Skateboarding takes balance, practice, and [you have to be brave].",
+     ask:"Fix the list \u2014 and name the part of speech every item must be.",
+     answer:"\u2026 takes balance, practice, and courage \u2014 all nouns",
+     why:"<b>balance</b> and <b>practice</b> are nouns, so item three must be a noun. <b>Bravery</b> or <b>courage</b> both work. The trap is that the meaning is fine \u2014 only the grammar is broken."}
+  ]},
+  {name:"Word Pairs", qs:[
+    {v:100, text:"Either we leave now [\u25AF] we miss the bus.",
+     ask:"What word belongs in the gap?",
+     answer:"or",
+     why:"<b>Either</b> always travels with <b>or</b>. Learn the pairs as a set: either\u2026or, neither\u2026nor, not only\u2026but also, both\u2026and."},
+    {v:200, text:"Neither the coach [\u25AF] the players knew about the schedule change.",
+     ask:"What word belongs in the gap?",
+     answer:"nor",
+     why:"<b>Neither</b> goes with <b>nor</b>. \u201CNeither\u2026or\u201D is one of the most common errors on a test \u2014 both halves of the pair are negative."},
+    {v:300, text:"Jaylen is not only the fastest runner on the team [\u25AF] the hardest worker.",
+     ask:"What words belong in the gap?",
+     answer:"but also",
+     why:"<b>Not only</b> pairs with <b>but also</b>. Notice both items are noun phrases starting with <b>the</b>, so the sentence is parallel once the pair is complete."},
+    {v:400, text:"You can either [take] the late bus or [walking] home.",
+     ask:"What is wrong, and how do you fix it?",
+     answer:"Change \u201Cwalking\u201D to \u201Cwalk\u201D",
+     why:"The word right after <b>either</b> is the plain verb <b>take</b>, so the word right after <b>or</b> has to be a plain verb too: <b>walk home</b>."},
+    {v:500, text:"The team not only [won the game] but also [they broke the school record].",
+     ask:"What is wrong, and how do you fix it?",
+     answer:"Delete \u201Cthey\u201D \u2014 \u201C\u2026 but also broke the school record\u201D",
+     why:"After <b>not only</b> you get a verb, <b>won</b>. After <b>but also</b> you get a new subject plus a verb, which does not match. Cover everything except what follows each half of the pair \u2014 those two pieces have to look the same."}
+  ]},
+  {name:"Two at a Time", qs:[
+    {v:100, text:"Between [swimming] and [running], I prefer swimming.",
+     ask:"Parallel or not parallel?",
+     answer:"Parallel",
+     why:"<b>Between\u2026and</b> lists exactly two items, and both end in <b>\u2013ing</b>. Nothing to fix."},
+    {v:200, text:"Between studying for the test and [to sleep], I chose sleep.",
+     ask:"Fix the sentence.",
+     answer:"Between studying for the test and sleeping, I chose sleep",
+     why:"<b>studying</b> ends in \u2013ing, so the item after <b>and</b> has to as well."},
+    {v:300, text:"The store is open from nine in the morning to [when it gets dark].",
+     ask:"Fix the sentence.",
+     answer:"\u2026 from nine in the morning to nine at night",
+     why:"<b>From\u2026to</b> needs matching items on both sides. A clock time has to be answered with a clock time, not a whole clause."},
+    {v:400, text:"Ms. Diaz teaches biology as well as [she coaches] the swim team.",
+     ask:"Fix the sentence.",
+     answer:"\u2026 teaches biology as well as coaching the swim team",
+     why:"<b>As well as</b> works like a preposition, so what follows it should be an <b>\u2013ing</b> phrase, not a new subject and verb."},
+    {v:500, text:"From [running the register] to [when he stocks the shelves], Miguel does every job in the store.",
+     ask:"Fix the sentence \u2014 and name the word pair.",
+     answer:"\u2026 from running the register to stocking the shelves \u2014 the pair is from\u2026to",
+     why:"Both sides of <b>from\u2026to</b> must be built the same way. Item one is an <b>\u2013ing</b> phrase, so item two has to be one too."}
+  ]},
+  {name:"Comparisons", qs:[
+    {v:100, text:"Basketball is more fun [than] soccer.",
+     ask:"What two things are being compared?",
+     answer:"Basketball and soccer",
+     why:"The word pair is <b>more\u2026than</b>. Two sports, both nouns \u2014 the comparison is fair and parallel."},
+    {v:200, text:"Her handwriting is neater than [my handwriting].",
+     ask:"Does this comparison work?",
+     answer:"Yes",
+     why:"Handwriting is compared to handwriting. Same part of speech, and the two things actually belong side by side."},
+    {v:300, text:"My phone is faster than [my brother].",
+     ask:"What is wrong, and how do you fix it?",
+     answer:"A phone is being compared to a person \u2014 fix it to \u201Cmy brother\u2019s\u201D",
+     why:"This is a <b>faulty comparison</b>. Adding an apostrophe + s makes it phone to phone: <b>My phone is faster than my brother\u2019s.</b>"},
+    {v:400, text:"The weather in Tucson is hotter than [Denver].",
+     ask:"What is wrong, and how do you fix it?",
+     answer:"Weather is being compared to a city \u2014 \u201C\u2026 than the weather in Denver\u201D",
+     why:"Ask what is really on each side of <b>than</b>. Weather has to be compared to weather, not to a city. <b>Denver\u2019s</b> also works."},
+    {v:500, text:"Reading a book is more relaxing than [to watch] television.",
+     ask:"What is wrong, and how do you fix it?",
+     answer:"\u2026 more relaxing than watching television",
+     why:"Both things being compared are activities, which is fine \u2014 but they are not built the same way. <b>Reading</b> ends in \u2013ing, so <b>to watch</b> has to become <b>watching</b>."}
+  ]}
+];
+
+const FINAL = {
+  text:"The coach told us that winning takes talent, hard work, and [you have to show up early].",
+  ask:"Rewrite the list so it is parallel \u2014 and name the part of speech every item has to be.",
+  answer:"\u2026 winning takes talent, hard work, and dedication \u2014 all nouns",
+  why:"<b>talent</b> and <b>hard work</b> are nouns, so item three has to be a noun as well. Any noun that fits the meaning earns the points: <b>dedication</b>, <b>commitment</b>, <b>effort</b>, <b>discipline</b>. Nothing is wrong with what the sentence means \u2014 the third item is simply built as a whole clause instead of a noun."
+};
+
+const COLORS = ["#2DB3C6","#FF6F62","#F5B740","#4FD18B","#A98CFF","#FF8FC8"];
+const DEFAULT_NAMES = ["Team 1","Team 2","Team 3","Team 4","Team 5","Team 6"];
+
+/* ============================================================ */
+let G = null;
+const view = document.getElementById("view");
+let tick = null;
+
+function blankGame(n){
+  return {
+    teams: Array.from({length:n}, (_,i) => ({name:DEFAULT_NAMES[i], color:COLORS[i], score:0})),
+    used:{}, turn:0, timer:45, phase:"setup", wagers:[], finals:[]
+  };
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+async function save(){ if(G) await Store.set(KEY, JSON.stringify(G)); }
+function stopTimer(){ if(tick){ clearInterval(tick); tick = null; } }
+
+/* ---------------- setup ---------------- */
+function renderSetup(){
+  stopTimer();
+  G.phase = "setup";
+  const rows = G.teams.map((t,i) =>
+    '<div class="teamedit">' +
+      '<span class="pip" style="background:' + t.color + '"></span>' +
+      '<input value="' + esc(t.name) + '" data-i="' + i + '" maxlength="18" aria-label="Team name">' +
+      (G.teams.length > 2 ? '<button class="kill" data-kill="' + i + '" aria-label="Remove team">\u00D7</button>' : "") +
+    "</div>").join("");
+
+  view.innerHTML =
+    '<div class="hero"><h1>Sentence Lab \u2014 <em>Team Challenge</em></h1>' +
+    "<p>A live board for online class. Share your screen, split students into groups, and work through " +
+    "twenty-five parallel structure questions plus a final wager. You run the board; teams answer out loud or in the chat.</p></div>" +
+
+    '<div class="setup-card"><h2>Teams</h2>' + rows +
+      (G.teams.length < 6 ? '<button class="btn ghost" id="addTeam" style="margin-top:8px">Add a team</button>' : "") +
+    "</div>" +
+
+    '<div class="setup-card"><h2>Answer timer</h2><div class="seg" id="timerSeg">' +
+      [0,30,45,60].map(v => '<button data-t="' + v + '" class="' + (G.timer === v ? "on" : "") + '">' +
+        (v === 0 ? "Off" : v + " seconds") + "</button>").join("") +
+      '</div><p class="hint" style="margin:11px 0 0">The timer is a visual bar only. Nothing happens automatically when it runs out, so you stay in control of the room.</p></div>' +
+
+    '<div class="setup-card"><h2>Linking verb list \u2014 keep this on screen</h2><div class="rules" style="font-size:15px;line-height:1.9">' +
+      "am \u00B7 is \u00B7 are \u00B7 be \u00B7 been \u00B7 can \u00B7 could \u00B7 do \u00B7 does \u00B7 did \u00B7 shall \u00B7 should \u00B7 may \u00B7 might \u00B7 must \u00B7 have \u00B7 has \u00B7 had \u00B7 will \u00B7 would \u00B7 was \u00B7 were" +
+      '</div><p class="hint" style="margin:12px 0 0">If one of these 22 words is in the clause, that word is the verb. ' +
+      "An -ing word sitting next to it is not.</p></div>" +
+
+    '<div class="setup-card"><h2>How it runs</h2><div class="rules">' +
+      "<b>Turns rotate.</b> The team on the clock picks a square. Answer correctly and they take the points.<br>" +
+      "<b>Misses can be stolen.</b> Flip the \u201Chalf points\u201D switch before you award, and the stealing team gets half.<br>" +
+      "<b>Nobody got it?</b> Click \u201CNo one\u201D \u2014 the square still closes and play moves on.<br>" +
+      "<b>Scores are editable.</b> Every team card has \u2212 and + buttons for corrections mid-game.<br>" +
+      "<b>Final Round.</b> Once the board is clear, each team wagers up to its own score, then all teams answer one question." +
+    "</div></div>" +
+
+    '<div class="actions"><button class="btn" id="startBtn">Start the game</button>' +
+    '<button class="btn ghost" id="clearBtn">Clear saved game</button></div>';
+
+  view.querySelectorAll(".teamedit input").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const i = +inp.dataset.i;
+      G.teams[i].name = inp.value || DEFAULT_NAMES[i];
+      save();
+    });
+  });
+  view.querySelectorAll("[data-kill]").forEach(b => {
+    b.addEventListener("click", () => { G.teams.splice(+b.dataset.kill,1); save(); renderSetup(); });
+  });
+  const add = document.getElementById("addTeam");
+  if(add) add.addEventListener("click", () => {
+    const i = G.teams.length;
+    G.teams.push({name:DEFAULT_NAMES[i], color:COLORS[i], score:0});
+    save(); renderSetup();
+  });
+  view.querySelectorAll("#timerSeg button").forEach(b => {
+    b.addEventListener("click", () => { G.timer = +b.dataset.t; save(); renderSetup(); });
+  });
+  document.getElementById("startBtn").addEventListener("click", () => { renderBoard(); });
+  document.getElementById("clearBtn").addEventListener("click", async () => {
+    G = blankGame(3); await save(); renderSetup();
+  });
+}
+
+/* ---------------- shared scoreboard ---------------- */
+function scoreboard(){
+  return '<div class="board-top">' + G.teams.map((t,i) =>
+    '<div class="team' + (i === G.turn && G.phase === "board" ? " up" : "") + '">' +
+      '<div class="team-adj"><button data-adj="' + i + '" data-d="-100" aria-label="Subtract 100">\u2212</button>' +
+      '<button data-adj="' + i + '" data-d="100" aria-label="Add 100">+</button></div>' +
+      '<div class="team-name"><span class="pip" style="background:' + t.color + '"></span>' + esc(t.name) + "</div>" +
+      '<div class="team-score">' + t.score + "</div>" +
+      (i === G.turn && G.phase === "board" ? '<div class="turn-tag">Picks next</div>' : "") +
+    "</div>").join("") + "</div>";
+}
+function wireAdj(){
+  view.querySelectorAll("[data-adj]").forEach(b => {
+    b.addEventListener("click", () => {
+      G.teams[+b.dataset.adj].score += +b.dataset.d;
+      save();
+      const holder = view.querySelector(".board-top");
+      if(holder){ holder.outerHTML = scoreboard(); wireAdj(); }
+    });
+  });
+}
+function remaining(){
+  let n = 0;
+  CATS.forEach((c,ci) => c.qs.forEach((q,qi) => { if(!G.used[ci + "-" + qi]) n++; }));
+  return n;
+}
+
+/* ---------------- board ---------------- */
+function renderBoard(){
+  stopTimer();
+  G.phase = "board";
+  const cells = [];
+  CATS.forEach(c => cells.push('<div class="cat">' + c.name + "</div>"));
+  for(let r = 0; r < 5; r++){
+    CATS.forEach((c,ci) => {
+      const done = !!G.used[ci + "-" + r];
+      cells.push('<button class="cell" data-c="' + ci + '" data-r="' + r + '"' + (done ? " disabled" : "") + ">" +
+        (done ? "\u2014" : c.qs[r].v) + "</button>");
+    });
+  }
+  const left = remaining();
+  view.innerHTML = scoreboard() +
+    '<div class="grid">' + cells.join("") + "</div>" +
+    '<div class="barrow"><span class="hint"><b style="color:' + G.teams[G.turn].color + '">' +
+      esc(G.teams[G.turn].name) + "</b> picks the next square \u00B7 " + left + " squares left</span>" +
+      '<span style="margin-left:auto"></span>' +
+      '<button class="btn ghost" id="setupBtn">Teams &amp; settings</button>' +
+      '<button class="' + (left === 0 ? "btn gold" : "btn ghost") + '" id="finalBtn">' +
+      (left === 0 ? "Go to the Final Round" : "Skip to the Final Round") + "</button></div>";
+
+  wireAdj();
+  view.querySelectorAll(".cell").forEach(b => {
+    if(b.disabled) return;
+    b.addEventListener("click", () => renderQuestion(+b.dataset.c, +b.dataset.r));
+  });
+  document.getElementById("setupBtn").addEventListener("click", renderSetup);
+  document.getElementById("finalBtn").addEventListener("click", startFinal);
+  save();
+}
+
+/* ---------------- question ---------------- */
+function markup(text, revealed){
+  return text.replace(/\[([^\]]+)\]/g, (_, inner) => {
+    const isGap = inner.indexOf("\u25AF") >= 0;
+    if(!revealed) return isGap ? '<span class="gap">\u25AF</span>' : esc(inner);
+    return '<span class="tok hit">' + esc(isGap ? "?" : inner) + "</span>";
+  });
+}
+
+function renderQuestion(ci, r){
+  stopTimer();
+  G.phase = "question";
+  const cat = CATS[ci], q = cat.qs[r];
+
+  view.innerHTML = scoreboard() +
+    '<div class="qhead"><span class="qcat">' + cat.name + "</span>" +
+      '<span class="qval">' + q.v + "</span>" +
+      '<span class="qturn"><span class="pip" style="background:' + G.teams[G.turn].color + '"></span>' +
+      esc(G.teams[G.turn].name) + " is up</span></div>" +
+    (G.timer ? '<div class="timer"><div class="timer-fill" id="tfill"></div></div>' : "") +
+    '<div class="specimen"><div class="ask">' + q.ask + "</div>" +
+      '<div class="sentence" id="sent">' + markup(q.text, false) + "</div>" +
+      '<div id="ansBox"></div></div>' +
+    '<div class="actions" id="actionRow"><button class="btn" id="revealBtn">Show the answer</button>' +
+    '<button class="btn ghost" id="backBtn">Back to the board</button>' +
+    '<span class="hint">Press <b>space</b> to reveal</span></div>';
+
+  wireAdj();
+  document.getElementById("backBtn").addEventListener("click", renderBoard);
+  document.getElementById("revealBtn").addEventListener("click", () => reveal(ci, r));
+
+  if(G.timer){
+    let left = G.timer;
+    const fill = document.getElementById("tfill");
+    tick = setInterval(() => {
+      left -= 0.1;
+      const pct = Math.max(0, left / G.timer * 100);
+      fill.style.width = pct + "%";
+      if(pct < 25) fill.classList.add("low");
+      if(left <= 0) stopTimer();
+    }, 100);
+  }
+  save();
+}
+
+function reveal(ci, r){
+  stopTimer();
+  const q = CATS[ci].qs[r];
+  document.getElementById("sent").innerHTML = markup(q.text, true);
+  document.getElementById("ansBox").innerHTML =
+    '<div class="answer"><div class="answer-label">Answer</div>' +
+    '<div class="answer-text">' + q.answer + "</div>" +
+    '<div class="answer-why">' + q.why + "</div></div>";
+
+  const chips = G.teams.map((t,i) =>
+    '<button class="chip" data-team="' + i + '" style="background:' + t.color + '">' + esc(t.name) + "</button>").join("");
+
+  document.getElementById("actionRow").outerHTML =
+    '<div class="award"><div class="award-lead"><span>Who earned it?</span>' +
+      '<label class="toggle"><input type="checkbox" id="halfBox"> Half points (steal)</label></div>' +
+    '<div class="chiprow">' + chips + '<button class="chip none" data-team="-1">No one</button></div>' +
+    '<div class="actions"><button class="btn ghost" id="backBtn2">Back without scoring</button></div></div>';
+
+  document.getElementById("backBtn2").addEventListener("click", renderBoard);
+  view.querySelectorAll("[data-team]").forEach(b => {
+    b.addEventListener("click", () => {
+      const t = +b.dataset.team;
+      if(t >= 0){
+        const half = document.getElementById("halfBox").checked;
+        G.teams[t].score += half ? Math.round(q.v / 2) : q.v;
+      }
+      G.used[ci + "-" + r] = true;
+      G.turn = (G.turn + 1) % G.teams.length;
+      save();
+      renderBoard();
+    });
+  });
+}
+
+/* ---------------- final round ---------------- */
+function startFinal(){
+  stopTimer();
+  G.phase = "wager";
+  G.wagers = G.teams.map(t => Math.max(0, Math.min(t.score, 100)));
+  G.finals = G.teams.map(() => null);
+  save();
+  renderWager();
+}
+
+function renderWager(){
+  G.phase = "wager";
+  const rows = G.teams.map((t,i) =>
+    '<div class="wagerrow"><span class="wagername"><span class="pip" style="background:' + t.color + '"></span>' +
+      esc(t.name) + "</span>" +
+      '<input type="number" min="0" max="' + Math.max(0,t.score) + '" value="' + G.wagers[i] +
+      '" data-w="' + i + '" aria-label="Wager"><span class="hint">of ' + t.score + " available</span></div>").join("");
+
+  view.innerHTML = scoreboard() +
+    '<div class="setup-card"><h2>Final Round \u2014 place your wagers</h2>' +
+      '<p class="hint" style="margin:0 0 16px">Each team decides on a wager <b>before</b> seeing the question. ' +
+      "A team can risk anything up to its current score. Teams sitting on zero wager nothing and answer for pride.</p>" +
+      rows + "</div>" +
+    '<div class="actions"><button class="btn gold" id="goFinal">Wagers are in \u2014 show the question</button>' +
+    '<button class="btn ghost" id="backBoard">Back to the board</button></div>';
+
+  wireAdj();
+  view.querySelectorAll("[data-w]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const i = +inp.dataset.w;
+      let v = parseInt(inp.value, 10);
+      if(isNaN(v) || v < 0) v = 0;
+      if(v > G.teams[i].score) v = Math.max(0, G.teams[i].score);
+      G.wagers[i] = v;
+      save();
+    });
+  });
+  document.getElementById("goFinal").addEventListener("click", () => renderFinal(false));
+  document.getElementById("backBoard").addEventListener("click", renderBoard);
+}
+
+function renderFinal(revealed){
+  G.phase = "final";
+  view.innerHTML = scoreboard() +
+    '<div class="qhead"><span class="qcat">Final Round</span><span class="qval">Wagers locked</span></div>' +
+    '<div class="specimen"><div class="ask">' + FINAL.ask + "</div>" +
+      '<div class="sentence">' + markup(FINAL.text, revealed) + "</div>" +
+      (revealed ? '<div class="answer"><div class="answer-label">Answer</div><div class="answer-text">' +
+        FINAL.answer + '</div><div class="answer-why">' + FINAL.why + "</div></div>" : "") +
+    "</div>" +
+    (revealed
+      ? '<div class="setup-card" style="margin-top:18px"><h2>Mark each team</h2>' +
+        G.teams.map((t,i) =>
+          '<div class="wagerrow"><span class="wagername"><span class="pip" style="background:' + t.color + '"></span>' +
+          esc(t.name) + '</span><span class="hint">wagered ' + G.wagers[i] + "</span>" +
+          '<span class="verdict">' +
+            '<button class="yes' + (G.finals[i] === true ? " on" : "") + '" data-f="' + i + '" data-v="1">Correct</button>' +
+            '<button class="no' + (G.finals[i] === false ? " on" : "") + '" data-f="' + i + '" data-v="0">Wrong</button>' +
+          "</span></div>").join("") + "</div>" +
+        '<div class="actions"><button class="btn gold" id="scoreFinal">Score it and show the results</button></div>'
+      : '<div class="actions"><button class="btn" id="revealFinal">Show the answer</button>' +
+        '<button class="btn ghost" id="backWager">Back to wagers</button>' +
+        '<span class="hint">Press <b>space</b> to reveal</span></div>');
+
+  wireAdj();
+  save();
+  if(!revealed){
+    document.getElementById("revealFinal").addEventListener("click", () => renderFinal(true));
+    document.getElementById("backWager").addEventListener("click", renderWager);
+  }else{
+    view.querySelectorAll("[data-f]").forEach(b => {
+      b.addEventListener("click", () => { G.finals[+b.dataset.f] = b.dataset.v === "1"; save(); renderFinal(true); });
+    });
+    document.getElementById("scoreFinal").addEventListener("click", () => {
+      G.teams.forEach((t,i) => {
+        if(G.finals[i] === true) t.score += G.wagers[i];
+        else if(G.finals[i] === false) t.score -= G.wagers[i];
+      });
+      G.phase = "done"; save(); renderDone();
+    });
+  }
+}
+
+function renderDone(){
+  G.phase = "done";
+  const ranked = G.teams.map((t,i) => ({name:t.name, color:t.color, score:t.score})).sort((a,b) => b.score - a.score);
+  const top = ranked[0].score;
+  view.innerHTML =
+    '<div class="hero"><h1>Final <em>scores</em></h1></div>' +
+    '<div class="podium">' + ranked.map((t,k) =>
+      '<div class="place' + (t.score === top ? " first" : "") + '">' +
+        '<div class="place-rank">' + (t.score === top ? "Winner" : "#" + (k+1)) + "</div>" +
+        '<div class="place-name"><span class="pip" style="background:' + t.color +
+        ';display:inline-block;vertical-align:middle;margin-right:7px"></span>' + esc(t.name) + "</div>" +
+        '<div class="place-score">' + t.score + "</div></div>").join("") + "</div>" +
+    '<div class="actions" style="justify-content:center">' +
+      '<button class="btn" id="againBtn">Play again \u2014 same teams, scores reset</button>' +
+      '<button class="btn ghost" id="setupBtn2">Teams &amp; settings</button></div>';
+
+  document.getElementById("againBtn").addEventListener("click", () => {
+    G.teams.forEach(t => t.score = 0);
+    G.used = {}; G.turn = 0; G.wagers = []; G.finals = [];
+    save(); renderBoard();
+  });
+  document.getElementById("setupBtn2").addEventListener("click", renderSetup);
+}
+
+/* ---------------- keyboard ---------------- */
+document.addEventListener("keydown", e => {
+  if(e.code !== "Space" && e.code !== "Enter") return;
+  const tag = document.activeElement ? document.activeElement.tagName : "";
+  if(tag === "INPUT" || tag === "TEXTAREA") return;
+  const r = document.getElementById("revealBtn") || document.getElementById("revealFinal");
+  if(r){ e.preventDefault(); r.click(); }
+});
+
+/* ---------------- boot ---------------- */
+(async function(){
+  const raw = await Store.get(KEY);
+  if(raw){
+    try{
+      const parsed = JSON.parse(raw);
+      G = (parsed && Array.isArray(parsed.teams) && parsed.teams.length >= 2) ? parsed : blankGame(3);
+    }catch(e){ G = blankGame(3); }
+  }else{
+    G = blankGame(3);
+  }
+  if(!G.used) G.used = {};
+  if(typeof G.turn !== "number" || G.turn >= G.teams.length) G.turn = 0;
+  if(G.phase === "board") renderBoard();
+  else if(G.phase === "question") renderBoard();
+  else if(G.phase === "wager") renderWager();
+  else if(G.phase === "final") renderFinal(false);
+  else if(G.phase === "done") renderDone();
+  else renderSetup();
+})();
+</script>
+</body>
+</html>
